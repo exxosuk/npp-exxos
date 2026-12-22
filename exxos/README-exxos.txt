@@ -32,7 +32,7 @@ Good to know
 - The kept text is stored in %APPDATA%\Notepad++\textcopies. Files over 20 MB are left out. Copies of closed files are deleted at
   the next start. Turn the option off if you do not want files from other machines copied to this one.
 - "Remember current session for next launch" must be on.
-- The official automatic updater is switched off, as it would replace this version. New versions are on the GitHub releases page.
+- The official automatic updater is switched off, as it would replace this version. New versions are in the downloads branch on GitHub.
 - 64-bit only. The files are not signed, so Windows may warn about them.
 - To go back, run the official Notepad++ installer. Settings are shared and stay as they are.
 

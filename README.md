@@ -2,7 +2,7 @@
 
 This is **not** the official Notepad++. It is a fork with fixes for slow, removable and network drives. Please do not report problems with it to the Notepad++ team.
 
-**Download:** see [Releases](https://github.com/exxosuk/npp-exxos/releases) for the installer and the portable zip (64-bit).
+**Download:** the installer and the portable zip (64-bit) are in the [downloads branch](https://github.com/exxosuk/npp-exxos/tree/downloads).
 
 ### Windows version
 
@@ -27,7 +27,7 @@ I reported all of these. The slow drive report was closed as a duplicate of one 
 
 The settings are in Settings > Preferences > Backup. More detail is in [exxos/README-exxos.txt](exxos/README-exxos.txt). Our changes are marked "npp-exxos" in the source.
 
-To build it on Ubuntu 24.04: `exxos/build.sh`, then `exxos/package.sh`.
+What changed in each build is in [exxos/CHANGES.md](exxos/CHANGES.md). To build it on Ubuntu 24.04: `exxos/build.sh`, then `exxos/package.sh`.
 
 ---
 

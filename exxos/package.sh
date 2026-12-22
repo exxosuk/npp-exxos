@@ -1,9 +1,9 @@
 #!/bin/bash
 # package.sh - makes the installer and the portable zip.
-# Triggered by: the GitHub workflows in .github/workflows/exxos-*.yml, or run by hand after build.sh.
+# Triggered by: .github/workflows/exxos-build.yml, or run by hand after build.sh.
 # Needs: nsis, zip. Reads: PowerEditor/gcc/bin.gcc.x86_64, LICENSE, exxos/installer.nsi.
 # Writes: exxos/out/npp-exxos-<version>-<build>-setup-x64.exe, ...-portable-x64.zip and version.txt.
-# Used by: the workflows, which upload these files to a GitHub release.
+# Used by: the workflow. The files are also copied by hand to the downloads branch.
 set -e
 cd "$(dirname "$0")/.."
 VER=$(grep -m1 'define VERSION_PRODUCT_VALUE' PowerEditor/src/resource.h | sed 's/.*L"\([0-9.]*\).*/\1/')

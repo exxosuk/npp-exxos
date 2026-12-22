@@ -1,6 +1,6 @@
 #!/bin/bash
 # build.sh - compiles the 64-bit program from this source tree.
-# Triggered by: the GitHub workflows in .github/workflows/exxos-*.yml, or run by hand on Ubuntu 24.04.
+# Triggered by: .github/workflows/exxos-build.yml, or run by hand on Ubuntu 24.04.
 # Needs: make, g++-mingw-w64-x86-64-posix. This compiler's output has been tried on Windows 7.
 # Reads: this source tree. Writes: PowerEditor/gcc/bin.gcc.x86_64 (program) and PowerEditor/src/NppLibsVersion.h (put back afterwards).
 # Used by: package.sh, which needs its output.
