@@ -1,5 +1,14 @@
 # npp-exxos build log
 
+## 8.9.9.1 build 3 - 22 December 2026
+Based on the official v8.9.9.1.
+- Empty floppy drive: a drive that says there is no disk in it is not asked again for 3 seconds. With a floppy tab open, start-up
+  asked the drive about 25 times, and froze for as long as those took. Now 2.
+- The check of the drive type is remembered for a minute, and floppy drives are not asked for it.
+
+Tested under Wine set to Windows 7: full test run, and a simulated empty floppy drive (tests/ndtest.sh: start, switch away and back,
+save), compared with the official 8.9.9.1.
+
 ## 8.9.9.1 build 2 - 22 December 2026
 Based on the official v8.9.9.1.
 - "Update Notepad++" in the ? menu checks version.txt in our downloads branch and offers the new installer through the web browser.

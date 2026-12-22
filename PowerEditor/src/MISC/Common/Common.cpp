@@ -2124,20 +2124,43 @@ static constexpr DWORD DEFAULT_MILLISEC = 3000;
 // npp-exxos: a sleeping hard drive needs longer than 3 seconds to spin up, and its files were treated as missing (issues #18084, #18183).
 // Local and removable drives now get their own, longer limit. Network drives keep DEFAULT_MILLISEC.
 // A drive or network PC that has just failed to answer is taken as missing for a short time, so that several tabs on it do not each wait in turn.
+// The same for a drive with no disk in it, for a few seconds only: a floppy drive needs a moment for each answer, and starting up asks it many times.
 static std::atomic<DWORD> g_localDriveWaitMs = 30000;
 static constexpr ULONGLONG UNREACHABLE_REMEMBER_MS = 30000;
-static std::mutex g_unreachableMutex;
-static std::map<std::wstring, ULONGLONG> g_unreachableUntil;
+static constexpr ULONGLONG NO_DISK_REMEMBER_MS = 3000;
+static constexpr ULONGLONG DRIVE_TYPE_REMEMBER_MS = 60000;
+struct UnreachableDrive
+{
+	ULONGLONG _until = 0;
+	bool _isTimeout = true;
+	DWORD _error = ERROR_TIMEOUT;
+};
+struct RememberedDriveType
+{
+	ULONGLONG _until = 0;
+	bool _isNetwork = false;
+};
+struct DriveMemory
+{
+	std::mutex _mutex;
+	std::map<std::wstring, UnreachableDrive> _unreachable;
+	std::map<std::wstring, RememberedDriveType> _types;
+};
+// Made at first use: files are checked while Notepad++ is still setting up its global objects
+static DriveMemory& driveMemory()
+{
+	static DriveMemory memory;
+	return memory;
+}
 
 void setLocalDriveWait(DWORD seconds)
 {
 	g_localDriveWaitMs = seconds * 1000;
 }
 
-// Gives "X:" or "\\server" and tells if it is on the network. Empty for a relative path.
-static std::wstring getDriveRoot(const std::wstring& path, bool& isNetwork)
+// Gives "X:" or "\\server". Empty for a relative path.
+static std::wstring getDriveRoot(const std::wstring& path)
 {
-	isNetwork = false;
 	std::wstring p = path;
 	if (p.starts_with(L"\\\\?\\UNC\\"))
 		p = L"\\\\" + p.substr(8);
@@ -2145,17 +2168,29 @@ static std::wstring getDriveRoot(const std::wstring& path, bool& isNetwork)
 		p = p.substr(4);
 
 	if (p.starts_with(L"\\\\"))
-	{
-		isNetwork = true;
 		return p.substr(0, p.find(L'\\', 2));
-	}
 	if (p.length() >= 2 && p[1] == L':')
-	{
-		const std::wstring root = p.substr(0, 2);
-		isNetwork = ::GetDriveTypeW((root + L"\\").c_str()) == DRIVE_REMOTE;
-		return root;
-	}
+		return p.substr(0, 2);
 	return {};
+}
+
+// The type is remembered for a minute, as asking can touch the drive
+static bool isNetworkDrive(const std::wstring& root)
+{
+	if (root.starts_with(L"\\\\"))
+		return true;
+	if (root.empty() || root[0] == L'A' || root[0] == L'a' || root[0] == L'B' || root[0] == L'b') // floppy drives
+		return false;
+	{
+		std::lock_guard<std::mutex> lock(driveMemory()._mutex);
+		auto it = driveMemory()._types.find(root);
+		if (it != driveMemory()._types.end() && ::GetTickCount64() < it->second._until)
+			return it->second._isNetwork;
+	}
+	const bool isNetwork = ::GetDriveTypeW((root + L"\\").c_str()) == DRIVE_REMOTE;
+	std::lock_guard<std::mutex> lock(driveMemory()._mutex);
+	driveMemory()._types[root] = { ::GetTickCount64() + DRIVE_TYPE_REMEMBER_MS, isNetwork };
+	return isNetwork;
 }
 
 static bool isUnreachableError(DWORD error)
@@ -2263,30 +2298,31 @@ BOOL getFileAttributesExWithTimeout(const wchar_t* filePath, WIN32_FILE_ATTRIBUT
 	GetAttrExParamResult data(filePath);
 
 	bool isNetwork = false;
-	std::wstring driveRoot;
-	if (milliSec2wait == 0)
+	const bool isDefaultWait = milliSec2wait == 0;
+	const std::wstring driveRoot = getDriveRoot(data._filePath);
+	if (!driveRoot.empty())
 	{
-		driveRoot = getDriveRoot(data._filePath, isNetwork);
-		milliSec2wait = (isNetwork || driveRoot.empty()) ? DEFAULT_MILLISEC : g_localDriveWaitMs.load();
-
-		if (!driveRoot.empty())
+		std::lock_guard<std::mutex> lock(driveMemory()._mutex);
+		auto it = driveMemory()._unreachable.find(driveRoot);
+		if (it != driveMemory()._unreachable.end())
 		{
-			std::lock_guard<std::mutex> lock(g_unreachableMutex);
-			auto it = g_unreachableUntil.find(driveRoot);
-			if (it != g_unreachableUntil.end())
+			if (::GetTickCount64() < it->second._until)
 			{
-				if (::GetTickCount64() < it->second)
-				{
-					*fileAttr = data._attributes;
-					if (isTimeoutReached != nullptr)
-						*isTimeoutReached = true;
-					if (pdwWin32ApiError != nullptr)
-						*pdwWin32ApiError = ERROR_TIMEOUT;
-					return FALSE;
-				}
-				g_unreachableUntil.erase(it);
+				*fileAttr = data._attributes;
+				if (isTimeoutReached != nullptr)
+					*isTimeoutReached = it->second._isTimeout;
+				if (pdwWin32ApiError != nullptr)
+					*pdwWin32ApiError = it->second._error;
+				return FALSE;
 			}
+			driveMemory()._unreachable.erase(it);
 		}
+	}
+
+	if (isDefaultWait)
+	{
+		isNetwork = isNetworkDrive(driveRoot);
+		milliSec2wait = (isNetwork || driveRoot.empty()) ? DEFAULT_MILLISEC : g_localDriveWaitMs.load();
 	}
 
 	HANDLE hThread = ::CreateThread(NULL, 0, getFileAttributesExWorker, &data, 0, NULL);
@@ -2311,10 +2347,15 @@ BOOL getFileAttributesExWithTimeout(const wchar_t* filePath, WIN32_FILE_ATTRIBUT
 	}
 	::CloseHandle(hThread);
 
-	if (!driveRoot.empty() && (data._isTimeoutReached || (isNetwork && !data._result && isUnreachableError(data._error))))
+	if (isDefaultWait && !driveRoot.empty() && (data._isTimeoutReached || (isNetwork && !data._result && isUnreachableError(data._error))))
 	{
-		std::lock_guard<std::mutex> lock(g_unreachableMutex);
-		g_unreachableUntil[driveRoot] = ::GetTickCount64() + UNREACHABLE_REMEMBER_MS;
+		std::lock_guard<std::mutex> lock(driveMemory()._mutex);
+		driveMemory()._unreachable[driveRoot] = { ::GetTickCount64() + UNREACHABLE_REMEMBER_MS, true, ERROR_TIMEOUT };
+	}
+	else if (!driveRoot.empty() && !data._result && data._error == ERROR_NOT_READY)
+	{
+		std::lock_guard<std::mutex> lock(driveMemory()._mutex);
+		driveMemory()._unreachable[driveRoot] = { ::GetTickCount64() + NO_DISK_REMEMBER_MS, false, ERROR_NOT_READY };
 	}
 
 	*fileAttr = data._attributes;
