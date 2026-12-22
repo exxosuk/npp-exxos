@@ -6844,6 +6844,8 @@ void Notepad_plus::notifyBufferChanged(Buffer * buffer, int mask)
 					break;
 
 				bool autoUpdate = (nppGUI._fileAutoDetection & cdAutoUpdate) ? true : false;
+				if (buffer->isTextCopy() && !buffer->isDirty())
+					autoUpdate = true; // npp-exxos: the tab only shows a stored copy, so just load the real file now that it is back
 				if (!autoUpdate || buffer->isDirty())
 				{
 					prepareBufferChangedDialog(buffer);
@@ -6932,6 +6934,13 @@ void Notepad_plus::notifyBufferChanged(Buffer * buffer, int mask)
 					{
 						// buffer in Notepad++ is not synchronized anymore with the file on disk
 						buffer->setUnsync(true);
+
+						// npp-exxos: this tab may now be the only copy left, so back it up at once (issue #18797)
+						if (nppGUI.isSnapshotMode() && buffer == getCurrentBuffer())
+						{
+							buffer->setModifiedStatus(true);
+							MainFileManager.backupCurrentBuffer();
+						}
 					}
 				}
 				break;

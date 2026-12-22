@@ -264,6 +264,9 @@ private:
 
 BOOL getDiskFreeSpaceWithTimeout(const wchar_t* dirPath, ULARGE_INTEGER* freeBytesForUser,
 	DWORD milliSec2wait = 0, bool* isTimeoutReached = nullptr);
+// npp-exxos: how long to wait for a local or removable drive to answer (network drives keep the original 3 seconds)
+void setLocalDriveWait(DWORD seconds);
+
 BOOL getFileAttributesExWithTimeout(const wchar_t* filePath, WIN32_FILE_ATTRIBUTE_DATA* fileAttr,
 	DWORD milliSec2wait = 0, bool* isTimeoutReached = nullptr, DWORD* pdwWin32ApiError = nullptr);
 

@@ -140,6 +140,7 @@ public:
 	bool reloadBufferDeferred(BufferID id);
 	SavingStatus saveBuffer(BufferID id, const wchar_t* filename, bool isCopy = false);
 	bool backupCurrentBuffer();
+	void markAsTextCopy(BufferID id, const wchar_t* copyPath); // npp-exxos: the tab's text came from TextCopies, its file is missing
 	bool deleteBufferBackup(BufferID id);
 	bool deleteFile(BufferID id);
 	bool moveFile(BufferID id, const wchar_t * newFilename);
@@ -243,6 +244,9 @@ public:
 
 	bool isInaccessible() const { return _isInaccessible; }
 	void setInaccessibility(bool val) { _isInaccessible = val; }
+
+	bool isTextCopy() const { return _isTextCopy; } // npp-exxos: see TextCopies.h
+	void setTextCopy(bool val) { _isTextCopy = val; }
 
 	bool getFileReadOnly() const { return _isFileReadOnly; }
 
@@ -520,6 +524,7 @@ private:
 	std::mutex _reloadFromDiskRequestGuard;
 
 	bool _isInaccessible = false;
+	bool _isTextCopy = false; // npp-exxos: the file was missing at start-up and the text is a stored copy
 
 	bool _isRTL = false;
 	bool _isPinned = false;

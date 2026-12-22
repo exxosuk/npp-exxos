@@ -438,6 +438,11 @@
 #define IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT         6823
 #define IDD_AUTOC_IGNORENUMBERS                        6824
 #define IDC_CHECK_KEEPABSENTFILESINSESSION             6825
+// npp-exxos
+#define IDC_CHECK_KEEPTEXTOFALLTABS                    6840
+#define IDC_STATIC_DRIVEWAIT1                          6841
+#define IDC_EDIT_DRIVEWAIT                             6842
+#define IDC_STATIC_DRIVEWAIT2                          6843
 
 #define IDD_PREFERENCE_SUB_AUTOCOMPLETION              6850
 #define IDD_AUTOCINSERT_GRPSTATIC                      6851

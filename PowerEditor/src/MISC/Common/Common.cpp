@@ -27,6 +27,7 @@
 #include <shlwapi.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cassert>
 #include <cerrno>
 #include <cstdint>
@@ -37,7 +38,9 @@
 #include <exception>
 #include <iterator>
 #include <locale>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -2118,6 +2121,61 @@ bool Version::isCompatibleTo(const Version& from, const Version& to) const
 
 static constexpr DWORD DEFAULT_MILLISEC = 3000;
 
+// npp-exxos: a sleeping hard drive needs longer than 3 seconds to spin up, and its files were treated as missing (issues #18084, #18183).
+// Local and removable drives now get their own, longer limit. Network drives keep DEFAULT_MILLISEC.
+// A drive or network PC that has just failed to answer is taken as missing for a short time, so that several tabs on it do not each wait in turn.
+static std::atomic<DWORD> g_localDriveWaitMs = 30000;
+static constexpr ULONGLONG UNREACHABLE_REMEMBER_MS = 30000;
+static std::mutex g_unreachableMutex;
+static std::map<std::wstring, ULONGLONG> g_unreachableUntil;
+
+void setLocalDriveWait(DWORD seconds)
+{
+	g_localDriveWaitMs = seconds * 1000;
+}
+
+// Gives "X:" or "\\server" and tells if it is on the network. Empty for a relative path.
+static std::wstring getDriveRoot(const std::wstring& path, bool& isNetwork)
+{
+	isNetwork = false;
+	std::wstring p = path;
+	if (p.starts_with(L"\\\\?\\UNC\\"))
+		p = L"\\\\" + p.substr(8);
+	else if (p.starts_with(L"\\\\?\\"))
+		p = p.substr(4);
+
+	if (p.starts_with(L"\\\\"))
+	{
+		isNetwork = true;
+		return p.substr(0, p.find(L'\\', 2));
+	}
+	if (p.length() >= 2 && p[1] == L':')
+	{
+		const std::wstring root = p.substr(0, 2);
+		isNetwork = ::GetDriveTypeW((root + L"\\").c_str()) == DRIVE_REMOTE;
+		return root;
+	}
+	return {};
+}
+
+static bool isUnreachableError(DWORD error)
+{
+	switch (error)
+	{
+		case ERROR_BAD_NETPATH:
+		case ERROR_BAD_NET_NAME:
+		case ERROR_NETNAME_DELETED:
+		case ERROR_SEM_TIMEOUT:
+		case ERROR_NETWORK_UNREACHABLE:
+		case ERROR_HOST_UNREACHABLE:
+		case ERROR_CONNECTION_UNAVAIL:
+		case ERROR_NO_NET_OR_BAD_PATH:
+			return true;
+		default:
+			return false;
+	}
+}
+
 //----------------------------------------------------
 
 struct GetDiskFreeSpaceParamResult
@@ -2204,6 +2262,33 @@ BOOL getFileAttributesExWithTimeout(const wchar_t* filePath, WIN32_FILE_ATTRIBUT
 {
 	GetAttrExParamResult data(filePath);
 
+	bool isNetwork = false;
+	std::wstring driveRoot;
+	if (milliSec2wait == 0)
+	{
+		driveRoot = getDriveRoot(data._filePath, isNetwork);
+		milliSec2wait = (isNetwork || driveRoot.empty()) ? DEFAULT_MILLISEC : g_localDriveWaitMs.load();
+
+		if (!driveRoot.empty())
+		{
+			std::lock_guard<std::mutex> lock(g_unreachableMutex);
+			auto it = g_unreachableUntil.find(driveRoot);
+			if (it != g_unreachableUntil.end())
+			{
+				if (::GetTickCount64() < it->second)
+				{
+					*fileAttr = data._attributes;
+					if (isTimeoutReached != nullptr)
+						*isTimeoutReached = true;
+					if (pdwWin32ApiError != nullptr)
+						*pdwWin32ApiError = ERROR_TIMEOUT;
+					return FALSE;
+				}
+				g_unreachableUntil.erase(it);
+			}
+		}
+	}
+
 	HANDLE hThread = ::CreateThread(NULL, 0, getFileAttributesExWorker, &data, 0, NULL);
 	if (!hThread)
 	{
@@ -2211,7 +2296,7 @@ BOOL getFileAttributesExWithTimeout(const wchar_t* filePath, WIN32_FILE_ATTRIBUT
 	}
 
 	// wait for our worker thread to complete or terminate it when the required timeout has elapsed
-	DWORD dwWaitStatus = ::WaitForSingleObject(hThread, milliSec2wait == 0 ? DEFAULT_MILLISEC : milliSec2wait);
+	DWORD dwWaitStatus = ::WaitForSingleObject(hThread, milliSec2wait);
 	switch (dwWaitStatus)
 	{
 		case WAIT_OBJECT_0: // Ok, the state of our worker thread is signaled, so it finished itself in the timeout given		
@@ -2225,6 +2310,12 @@ BOOL getFileAttributesExWithTimeout(const wchar_t* filePath, WIN32_FILE_ATTRIBUT
 			break;
 	}
 	::CloseHandle(hThread);
+
+	if (!driveRoot.empty() && (data._isTimeoutReached || (isNetwork && !data._result && isUnreachableError(data._error))))
+	{
+		std::lock_guard<std::mutex> lock(g_unreachableMutex);
+		g_unreachableUntil[driveRoot] = ::GetTickCount64() + UNREACHABLE_REMEMBER_MS;
+	}
 
 	*fileAttr = data._attributes;
 

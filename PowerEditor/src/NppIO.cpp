@@ -34,6 +34,7 @@
 
 #include <Scintilla.h>
 
+#include "TextCopies.h" // npp-exxos
 #include "Buffer.h"
 #include "Common.h"
 #include "CustomFileDialog.h"
@@ -463,6 +464,8 @@ BufferID Notepad_plus::doOpen(const wstring& fileName, bool isRecursive, bool is
 	else
 	{
 		buffer = MainFileManager.loadFile(longFileName, static_cast<Document>(NULL), encoding);
+		if (buffer != BUFFER_INVALID)
+			TextCopies::store(buffer->getFullPathName()); // npp-exxos
 		if (buffer != BUFFER_INVALID && nppParam.isMonitoringMode())
 		{
 			monitoringStartOrStopAndUpdateUI(buffer, true);
@@ -626,6 +629,11 @@ bool Notepad_plus::doReload(BufferID id, bool alert)
 
 	bool res = MainFileManager.reloadBuffer(id);
 	Buffer * pBuf = MainFileManager.getBufferByID(id);
+	if (res) // npp-exxos
+	{
+		pBuf->setTextCopy(false);
+		TextCopies::store(pBuf->getFullPathName());
+	}
 	if (mainVisible)
 	{
 		_mainEditView.execute(SCI_SETMODEVENTMASK, MODEVENTMASK_OFF);
@@ -839,6 +847,13 @@ bool Notepad_plus::doSave(BufferID id, const wchar_t * filename, bool isCopy)
 
 			}
 		}
+	}
+
+	if (res == SavingStatus::SaveOK && !isCopy) // npp-exxos
+	{
+		Buffer* savedBuf = MainFileManager.getBufferByID(id);
+		savedBuf->setTextCopy(false);
+		TextCopies::store(savedBuf->getFullPathName());
 	}
 
 	if (res == SavingStatus::SaveOK && _pFuncList && (!_pFuncList->isClosed()) && _pFuncList->isVisible())
@@ -2489,6 +2504,15 @@ void Notepad_plus::loadLastSession()
 	_isFolding = true;
     loadSession(lastSession, isSnapshotMode);
 	_isFolding = false;
+
+	// npp-exxos: forget the stored text of files that are no longer open
+	if (nppGui._multiInstSetting == monoInst)
+	{
+		std::vector<std::wstring> openFiles;
+		for (size_t i = 0; i < MainFileManager.getNbBuffers(); ++i)
+			openFiles.push_back(MainFileManager.getBufferByIndex(i)->getFullPathName());
+		TextCopies::prune(openFiles);
+	}
 }
 
 bool Notepad_plus::loadSession(Session & session, bool isSnapshotMode, const wchar_t* userCreatedSessionName)
@@ -2499,6 +2523,7 @@ bool Notepad_plus::loadSession(Session & session, bool isSnapshotMode, const wch
 	nppParam.setTheWarningHasBeenGiven(false);
 
 	bool allSessionFilesLoaded = true;
+	std::wstring textCopy; // npp-exxos: stored copy of a missing file
 	BufferID lastOpened = BUFFER_INVALID;
 	//size_t i = 0;
 	showView(MAIN_VIEW);
@@ -2545,6 +2570,13 @@ bool Notepad_plus::loadSession(Session & session, bool isSnapshotMode, const wch
 		else if (isSnapshotMode && doesFileExist(session._mainViewFiles[i]._backupFilePath.c_str()))
 		{
 			lastOpened = doOpen(pFn, false, false, session._mainViewFiles[i]._encoding, session._mainViewFiles[i]._backupFilePath.c_str(), session._mainViewFiles[i]._originalFileLastModifTimestamp);
+		}
+		else if (MainFileManager.getBufferFromName(pFn) == BUFFER_INVALID && !(textCopy = TextCopies::find(pFn)).empty())
+		{
+			// npp-exxos: the file is missing but we kept its text
+			lastOpened = doOpen(pFn, false, false, session._mainViewFiles[i]._encoding, textCopy.c_str());
+			if (lastOpened != BUFFER_INVALID)
+				MainFileManager.markAsTextCopy(lastOpened, textCopy.c_str());
 		}
 		else
 		{
@@ -2697,6 +2729,13 @@ bool Notepad_plus::loadSession(Session & session, bool isSnapshotMode, const wch
 				else
 					lastOpened = doOpen(pFn, false, false, session._subViewFiles[k]._encoding);
 			}
+		}
+		else if (MainFileManager.getBufferFromName(pFn) == BUFFER_INVALID && !(textCopy = TextCopies::find(pFn)).empty())
+		{
+			// npp-exxos: the file is missing but we kept its text
+			lastOpened = doOpen(pFn, false, false, session._subViewFiles[k]._encoding, textCopy.c_str());
+			if (lastOpened != BUFFER_INVALID)
+				MainFileManager.markAsTextCopy(lastOpened, textCopy.c_str());
 		}
 		else
 		{

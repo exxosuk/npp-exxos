@@ -639,6 +639,10 @@ static LRESULT CALLBACK IpcSenderProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*/, _In_ PWSTR pCmdLine, _In_ int /*nShowCmd*/)
 {
 	g_nppStartTimePoint = std::chrono::steady_clock::now();
+
+	// npp-exxos: stop Windows showing its own "There is no disk in the drive" box when a file's drive is empty (issue #18796).
+	// The failing file call simply returns an error to Notepad++ instead.
+	::SetErrorMode(::GetErrorMode() | SEM_FAILCRITICALERRORS);
 	
 	// Notepad++ UAC OPS /////////////////////////////////////////////////////////////////////////////////////////////
 	if ((lstrlenW(pCmdLine) > 0) && (__argc >= 2)) // safe (if pCmdLine is NULL, lstrlen returns 0)

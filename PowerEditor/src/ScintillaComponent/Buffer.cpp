@@ -519,6 +519,21 @@ bool Buffer::checkFileState() // returns true if the status has been changed (it
 		doNotify(mask);
 		isOK = true;
 	}
+	else if (_isTextCopy && _currentStatus == DOC_DELETED && fileExists && ::CompareFileTime(&_timeStamp, &attributes.ftLastWriteTime) == 0)
+	{
+		// npp-exxos: the drive is back and the file is the same one the stored copy was made from: carry on as normal, nothing to ask
+		_isTextCopy = false;
+		_currentStatus = DOC_REGULAR;
+		int mask = BufferChangeStatus | BufferChangeTimestamp;
+		const bool isFileReadOnly = attributes.dwFileAttributes & FILE_ATTRIBUTE_READONLY;
+		if (isFileReadOnly != _isFileReadOnly)
+		{
+			_isFileReadOnly = isFileReadOnly;
+			mask |= BufferChangeReadonly;
+		}
+		doNotify(mask);
+		isOK = true;
+	}
 	else if (_currentStatus == DOC_DELETED && fileExists) //document has returned from its grave
 	{
 		// fileExists==true here means that we can use the previously obtained attributes safely
@@ -1289,6 +1304,24 @@ For untitled document (new 4)
 */
 
 std::mutex backup_mutex;
+
+// npp-exxos: called at start-up after a missing file has been opened from its stored copy.
+// DOC_DELETED makes the usual file check notice when the drive comes back. It is set directly, as there is nothing to ask the user.
+void FileManager::markAsTextCopy(BufferID id, const wchar_t* copyPath)
+{
+	Buffer* buf = getBufferByID(id);
+	buf->_isTextCopy = true;
+	buf->_backupFileName.clear(); // an edit makes a normal backup file, the stored copy stays as it is
+	buf->_currentStatus = DOC_DELETED;
+	buf->_isLoadedDirty = false;
+	buf->_isDirty = false;
+
+	WIN32_FILE_ATTRIBUTE_DATA attributes{};
+	if (::GetFileAttributesEx(copyPath, GetFileExInfoStandard, &attributes))
+		buf->_timeStamp = attributes.ftLastWriteTime; // same as the original's when the copy was made
+
+	buf->doNotify(BufferChangeDirty | BufferChangeTimestamp);
+}
 
 bool FileManager::backupCurrentBuffer()
 {

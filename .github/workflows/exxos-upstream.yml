@@ -1,0 +1,25 @@
+# Checks once a day for a new official Notepad++ release. If this fork is behind, it opens an issue here, and GitHub emails the owner.
+# It changes no code: merging and testing the new version is done by hand.
+name: exxos-upstream
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          OURS=$(grep -m1 'define VERSION_PRODUCT_VALUE' PowerEditor/src/resource.h | sed 's/.*L"\([0-9.]*\).*/\1/')
+          NEW=$(gh api repos/notepad-plus-plus/notepad-plus-plus/releases/latest --jq .tag_name | sed 's/^v//')
+          echo "Ours: $OURS, official: $NEW"
+          [ "$(printf '%s\n' "$OURS" "$NEW" | sort -V | tail -1)" = "$OURS" ] && exit 0
+          TITLE="Notepad++ $NEW is out"
+          [ -n "$(gh issue list -R "$GITHUB_REPOSITORY" --state all --search "\"$TITLE\" in:title" --json number --jq '.[].number')" ] && exit 0
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$TITLE" --body "This fork is based on $OURS. What changed: https://github.com/notepad-plus-plus/notepad-plus-plus/releases/tag/v$NEW"

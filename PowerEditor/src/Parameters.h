@@ -757,6 +757,8 @@ struct NppGUI final
 	int _isMinimizedToTray = sta_none;
 	bool _rememberLastSession = true; // remember next session boolean will be written in the settings
 	bool _keepSessionAbsentFileEntries = false;
+	bool _keepTextOfAllTabs = true; // npp-exxos: see TextCopies.h
+	size_t _localDriveWaitSec = 30; // npp-exxos: wait for a sleeping drive, 3 to 120 seconds
 	bool _isCmdlineNosessionActivated = false; // used for if -nosession is indicated on the launch time
 	bool _isFullReadOnly = false;
 	bool _isFullReadOnlySavingForbidden = false;

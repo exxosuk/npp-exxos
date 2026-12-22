@@ -23,6 +23,7 @@
 
 #include <windows.h>
 #include "resource.h"
+#include "ExxosVersion.h" // npp-exxos
 #include "menuCmdID.h"
 
 VS_VERSION_INFO VERSIONINFO
@@ -1394,6 +1395,7 @@ BEGIN
     CONTROL         "", IDI_NPPABOUT_LOGO,"Static",SS_OWNERDRAW,10,5,128,128
     LTEXT           NOTEPAD_PLUS_VERSION, IDC_STATIC,85,25,140,11
     LTEXT           "bit",IDC_VERSION_BIT,160,25,140,11
+    LTEXT           NPP_EXXOS_ABOUT, IDC_STATIC,85,37,170,11 // npp-exxos
     //LTEXT           "Author :",IDC_STATIC,21,45,31,8
     //LTEXT           "FREE UYGHUR",IDC_AUTHOR_NAME,70,32,70,8
     //LTEXT           "Stand with Hong Kong",IDC_AUTHOR_NAME,70,32,80,8

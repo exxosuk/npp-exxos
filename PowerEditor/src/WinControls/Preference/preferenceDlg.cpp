@@ -5615,6 +5615,11 @@ intptr_t CALLBACK BackupSubDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM 
 			::SetDlgItemText(_hSelf, IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT, backupFilePath.c_str());
 			::SendDlgItemMessage(_hSelf, IDC_CHECK_KEEPABSENTFILESINSESSION, BM_SETCHECK, nppGUI._keepSessionAbsentFileEntries, 0);
 
+			// npp-exxos
+			::SendDlgItemMessage(_hSelf, IDC_CHECK_KEEPTEXTOFALLTABS, BM_SETCHECK, nppGUI._keepTextOfAllTabs, 0);
+			::SendDlgItemMessage(_hSelf, IDC_EDIT_DRIVEWAIT, EM_SETLIMITTEXT, 3, 0);
+			::SetDlgItemInt(_hSelf, IDC_EDIT_DRIVEWAIT, static_cast<UINT>(nppGUI._localDriveWaitSec), FALSE);
+
 			int ID2CheckBackupOnSave = 0;
 
 			switch (nppGUI._backup)
@@ -5728,6 +5733,16 @@ intptr_t CALLBACK BackupSubDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM 
 			{
 				switch (LOWORD(wParam))
 				{
+					case IDC_EDIT_DRIVEWAIT: // npp-exxos
+					{
+						UINT seconds = ::GetDlgItemInt(_hSelf, IDC_EDIT_DRIVEWAIT, NULL, FALSE);
+						seconds = seconds < 3 ? 3 : (seconds > 120 ? 120 : seconds);
+						nppGUI._localDriveWaitSec = seconds;
+						setLocalDriveWait(seconds);
+						::SetDlgItemInt(_hSelf, IDC_EDIT_DRIVEWAIT, seconds, FALSE);
+						return TRUE;
+					}
+
 					case  IDC_BACKUPDIR_RESTORESESSION_EDIT:
 					{
 						//printStr(L"");
@@ -5761,6 +5776,12 @@ intptr_t CALLBACK BackupSubDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM 
 				case IDC_CHECK_KEEPABSENTFILESINSESSION:
 				{
 					nppGUI._keepSessionAbsentFileEntries = isCheckedOrNot(IDC_CHECK_KEEPABSENTFILESINSESSION);
+					return TRUE;
+				}
+
+				case IDC_CHECK_KEEPTEXTOFALLTABS: // npp-exxos
+				{
+					nppGUI._keepTextOfAllTabs = isCheckedOrNot(IDC_CHECK_KEEPTEXTOFALLTABS);
 					return TRUE;
 				}
 

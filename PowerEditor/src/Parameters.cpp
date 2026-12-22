@@ -6232,6 +6232,15 @@ void NppParameters::feedGUIParameters(const NppXml::Element& element)
 		{
 			_nppGUI._keepSessionAbsentFileEntries = getBoolChildTextNode(childNode);
 		}
+		// npp-exxos: <GUIConfig name="KeepTextOfAllTabs" localDriveWaitSec="30">yes</GUIConfig>
+		else if (std::strcmp(nm, "KeepTextOfAllTabs") == 0)
+		{
+			_nppGUI._keepTextOfAllTabs = getBoolChildTextNode(childNode, _nppGUI._keepTextOfAllTabs);
+			const auto waitSec = NppXml::uint64Attribute(childNode, "localDriveWaitSec", _nppGUI._localDriveWaitSec);
+			if (waitSec >= 3 && waitSec <= 120)
+				_nppGUI._localDriveWaitSec = static_cast<size_t>(waitSec);
+			setLocalDriveWait(static_cast<DWORD>(_nppGUI._localDriveWaitSec));
+		}
 		// <GUIConfig name="DetectEncoding">yes</GUIConfig>
 		else if (std::strcmp(nm, "DetectEncoding") == 0)
 		{
@@ -7902,6 +7911,12 @@ void NppParameters::createXmlTreeFromGUIParams()
 	// <GUIConfig name="KeepSessionAbsentFileEntries">no</GUIConfig>
 	{
 		insertGUIConfigBoolNode(newGUIRoot, "KeepSessionAbsentFileEntries", _nppGUI._keepSessionAbsentFileEntries);
+	}
+
+	// npp-exxos: <GUIConfig name="KeepTextOfAllTabs" localDriveWaitSec="30">yes</GUIConfig>
+	{
+		NppXml::Element GUIConfigElement = insertGUIConfigBoolNode(newGUIRoot, "KeepTextOfAllTabs", _nppGUI._keepTextOfAllTabs);
+		NppXml::setAttribute(GUIConfigElement, "localDriveWaitSec", _nppGUI._localDriveWaitSec);
 	}
 
 	// <GUIConfig name="DetectEncoding">yes</GUIConfig>

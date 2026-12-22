@@ -1,3 +1,38 @@
+# npp-exxos - an unofficial fork of Notepad++
+
+This is **not** the official Notepad++. It is a fork with fixes for slow, removable and network drives. Please do not report problems with it to the Notepad++ team.
+
+**Download:** see [Releases](https://github.com/exxosuk/npp-exxos/releases) for the installer and the portable zip (64-bit).
+
+### Windows version
+
+**This fork is made for Windows 7 (64-bit). No later version of Windows has been tested.** It may well work on newer ones, but nobody has checked.
+
+### Why this fork exists
+
+I keep files open in Notepad++ from all sorts of places: floppy disks, USB sticks, a hard drive that powers down when idle, and other computers on the network that are switched off most of the time. Newer versions made that a problem:
+
+- After version 8.7, Notepad++ was given a 3 second limit for a drive to answer. A sleeping hard drive needs longer than that to spin up, so its files were treated as missing and the tabs were dropped at start-up. Version 8.7 simply waited.
+- With a floppy taken out of the drive, Windows put its own "There is no disk in the drive" box in front of Notepad++. I once clicked Cancel about 100 times and could not get out of it.
+- Choosing to keep a file that had gone missing did not save its text, so it was lost at the next start.
+
+I reported all of these. The slow drive report was closed as a duplicate of one that had been open since May 2026, and a setting for the wait time had been suggested in early 2025 but nobody has had the time to do it. That is fair enough for volunteers, but I need it working now, so I fixed it here. Anyone is welcome to use the changes, including the official project.
+
+### What was fixed
+
+- **Sleeping drives:** Notepad++ gave up on a file after 3 seconds at start-up, so files on a hard drive that has to spin up were dropped ([#18084](https://github.com/notepad-plus-plus/notepad-plus-plus/issues/18084), [#18183](https://github.com/notepad-plus-plus/notepad-plus-plus/issues/18183)). Local and removable drives now get 30 seconds, and there is a setting for it. Network drives keep 3 seconds.
+- **Missing drives:** the text of every open tab is kept, so a file on a floppy, a USB stick or a network PC that is switched off still opens with its text.
+- **"Keep this file in editor":** answering Yes now makes a backup straight away ([#18797](https://github.com/notepad-plus-plus/notepad-plus-plus/issues/18797)).
+- **Empty floppy drive:** no more Windows "There is no disk in the drive" box ([#18796](https://github.com/notepad-plus-plus/notepad-plus-plus/issues/18796)).
+
+The settings are in Settings > Preferences > Backup. More detail is in [exxos/README-exxos.txt](exxos/README-exxos.txt). Our changes are marked "npp-exxos" in the source.
+
+To build it on Ubuntu 24.04: `exxos/build.sh`, then `exxos/package.sh`.
+
+---
+
+*The original Notepad++ readme follows.*
+
 What is Notepad++ ?
 ===================
 

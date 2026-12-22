@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 
+#include "ExxosVersion.h" // npp-exxos
 #include "AboutDlg.h"
 
 #include <windows.h>
@@ -380,6 +381,15 @@ intptr_t CALLBACK DebugInfoDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM 
 			_debugInfoStr += L"Placeholders: ";
 			_debugInfoStr += nppGui._keepSessionAbsentFileEntries ? L"ON" : L"OFF";
 			_debugInfoStr += L"\r\n";
+
+			// npp-exxos
+			_debugInfoStr += L"npp-exxos (unofficial fork), build ";
+			_debugInfoStr += NPP_EXXOS_BUILD;
+			_debugInfoStr += L": text of all tabs ";
+			_debugInfoStr += nppGui._keepTextOfAllTabs ? L"ON" : L"OFF";
+			_debugInfoStr += L", drive wait ";
+			_debugInfoStr += std::to_wstring(nppGui._localDriveWaitSec);
+			_debugInfoStr += L" s\r\n";
 
 			// SC_TECHNOLOGY
 			_debugInfoStr += L"Scintilla Rendering Mode: ";
