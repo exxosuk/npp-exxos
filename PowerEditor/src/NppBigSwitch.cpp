@@ -45,6 +45,7 @@
 #include "DocTabView.h"
 #include "Docking.h"
 #include "DockingCont.h"
+#include "ExxosUpdate.h" // npp-exxos
 #include "FindReplaceDlg.h"
 #include "Notepad_plus.h"
 #include "Notepad_plus_Window.h"
@@ -2767,6 +2768,12 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			return TRUE;
 		}
 
+
+		case NPPM_INTERNAL_EXXOSUPDATE: // npp-exxos
+		{
+			exxosUpdate::answer(hwnd, lParam);
+			return TRUE;
+		}
 
 		case NPPM_INTERNAL_INCSEARCHBARPOSITION:
 		{

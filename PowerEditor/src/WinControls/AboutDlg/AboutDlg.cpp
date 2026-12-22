@@ -269,8 +269,16 @@ intptr_t CALLBACK DebugInfoDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM 
 
 			NppDarkMode::autoSubclassAndThemeChildControls(_hSelf);
 
+			// npp-exxos: first line, so nobody takes this for the official version
+			_debugInfoStr = L"npp-exxos v";
+			_debugInfoStr += VERSION_PRODUCT_VALUE;
+			_debugInfoStr += L" build ";
+			_debugInfoStr += NPP_EXXOS_BUILD;
+			_debugInfoStr += L" (unofficial fork, https://github.com/exxosuk/npp-exxos)\r\n";
+
 			// Notepad++ version
-			_debugInfoStr = NOTEPAD_PLUS_VERSION;
+			_debugInfoStr += L"Based on ";
+			_debugInfoStr += NOTEPAD_PLUS_VERSION;
 			_debugInfoStr += nppParam.archType() == IMAGE_FILE_MACHINE_I386 ? L"   (32-bit)" : nppParam.archType() == IMAGE_FILE_MACHINE_AMD64 ? L"   (64-bit)" : L"   (ARM 64-bit)";
 			_debugInfoStr += L"\r\n";
 
@@ -383,11 +391,9 @@ intptr_t CALLBACK DebugInfoDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM 
 			_debugInfoStr += L"\r\n";
 
 			// npp-exxos
-			_debugInfoStr += L"npp-exxos (unofficial fork), build ";
-			_debugInfoStr += NPP_EXXOS_BUILD;
-			_debugInfoStr += L": text of all tabs ";
+			_debugInfoStr += L"Keep text of all tabs: ";
 			_debugInfoStr += nppGui._keepTextOfAllTabs ? L"ON" : L"OFF";
-			_debugInfoStr += L", drive wait ";
+			_debugInfoStr += L"\r\nWait for sleeping drives: ";
 			_debugInfoStr += std::to_wstring(nppGui._localDriveWaitSec);
 			_debugInfoStr += L" s\r\n";
 

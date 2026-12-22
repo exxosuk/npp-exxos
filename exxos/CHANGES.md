@@ -1,5 +1,16 @@
 # npp-exxos build log
 
+## 8.9.9.1 build 2 - 22 December 2026
+Based on the official v8.9.9.1.
+- "Update Notepad++" in the ? menu checks version.txt in our downloads branch and offers the new installer through the web browser.
+  It only checks when asked.
+- Debug Info starts with "npp-exxos v8.9.9.1 build 2", and lists our two settings on their own lines.
+- The official updater could still run if it had been set to check on exit, as the official code does not look at
+  disableNppAutoUpdate.xml there. It no longer does.
+- Read me: why this fork exists.
+
+Tested under Wine set to Windows 7: the full build 1 run again (21 checks and the installer), and the update check against GitHub.
+
 ## 8.9.9.1 build 1 - 22 December 2026
 Based on the official v8.9.9.1.
 - Local and removable drives get up to 30 seconds to answer (setting: 3 to 120). Network drives keep 3 seconds.

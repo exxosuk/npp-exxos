@@ -35,6 +35,7 @@
 #include "Common.h"
 #include "DocTabView.h"
 #include "EncodingMapper.h"
+#include "ExxosUpdate.h" // npp-exxos
 #include "FindReplaceDlg.h"
 #include "Notepad_plus.h"
 #include "Notepad_plus_Window.h"
@@ -3813,7 +3814,10 @@ void Notepad_plus::command(int id)
 			break;
 		}
 
-		case IDM_UPDATE_NPP :
+		case IDM_UPDATE_NPP : // npp-exxos: ask our own repo, not the official updater
+			exxosUpdate::check(_pPublicInterface->getHSelf());
+			break;
+
 		case IDM_CONFUPDATERPROXY :
 		{
 			// wingup doesn't work with the obsolete security layer (API) under xp since downloads are secured with SSL on notepad_plus_plus.org

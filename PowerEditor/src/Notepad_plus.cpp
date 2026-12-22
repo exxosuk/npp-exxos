@@ -572,11 +572,8 @@ LRESULT Notepad_plus::init(HWND hwnd)
 	// Updater menu item
 	if (!nppGUI._doesExistUpdater || nppParam.isNppAutoUpdateDisabled())
 	{
-		::DeleteMenu(_mainMenuHandle, IDM_UPDATE_NPP, MF_BYCOMMAND);
+		// npp-exxos: "Update Notepad++" stays, it asks our own repo and does not need the official updater
 		::DeleteMenu(_mainMenuHandle, IDM_CONFUPDATERPROXY, MF_BYCOMMAND);
-		HMENU hHelpMenu = ::GetSubMenu(_mainMenuHandle, MENUINDEX_HELP);
-		if (hHelpMenu)
-			::DeleteMenu(hHelpMenu, 7, MF_BYPOSITION); // SEPARATOR
 		::DrawMenuBar(hwnd);
 	}
 	//Languages Menu
