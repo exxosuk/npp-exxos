@@ -19,6 +19,7 @@ What is different
    carries on as normal. If the file was changed meanwhile and the tab was not, the new version is loaded.
 3. "Keep this file in editor". Answering Yes now makes a backup straight away. Before, the text was lost at the next start unless
    it had been edited.
+   If that file comes back with different text in it, you are asked whether to reload it or keep what you have.
 4. Empty floppy drive. Windows no longer shows its "There is no disk in the drive" box over Notepad++.
 
 Settings

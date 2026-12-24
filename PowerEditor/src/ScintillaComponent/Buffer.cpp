@@ -1076,7 +1076,14 @@ BufferID FileManager::loadFile(const wchar_t* filename, Document doc, int encodi
 		const FILETIME zeroTimeStamp = {};
 		LONG res = CompareFileTime(&fileNameTimestamp, &zeroTimeStamp);
 		if (res != 0) // res == 1 or res == -1
+		{
 			newBuf->_timeStamp = fileNameTimestamp;
+
+			// npp-exxos: this text comes from a backup, so it is unsaved from the start. If the file has changed, the question about reloading is
+			// asked while the session is still loading, and the backup timer deletes the backup of a tab that is not marked as unsaved.
+			if (isSnapshotMode)
+				newBuf->_isDirty = true;
+		}
 
 		// restore the encoding (ANSI based) while opening the existing file
 		if (newBuf->_lang == L_ASCII)

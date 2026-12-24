@@ -2515,6 +2515,26 @@ void Notepad_plus::loadLastSession()
 	}
 }
 
+// npp-exxos: a file that had vanished and was kept in the editor has no file time in the session, only a backup. If the file is there again,
+// Notepad++ would show the backup and say nothing, and saving would overwrite the file that came back.
+// Same text: open the file as normal, the backup is not needed any more.
+// Different text: give the tab an old file time, so that Notepad++ asks whether to reload, as it does for any file changed by another program.
+static void settleReturnedFile(sessionFileInfo& file)
+{
+	FILETIME& fileTime = file._originalFileLastModifTimestamp;
+	if (file._backupFilePath.empty() || fileTime.dwLowDateTime != 0 || fileTime.dwHighDateTime != 0
+		|| !doesFileExist(file._fileName.c_str()) || !doesFileExist(file._backupFilePath.c_str()))
+		return;
+
+	if (TextCopies::isSameContent(file._fileName, file._backupFilePath))
+	{
+		::DeleteFileW(file._backupFilePath.c_str());
+		file._backupFilePath.clear();
+	}
+	else
+		fileTime.dwLowDateTime = 1;
+}
+
 bool Notepad_plus::loadSession(Session & session, bool isSnapshotMode, const wchar_t* userCreatedSessionName)
 {
 	NppParameters& nppParam = NppParameters::getInstance();
@@ -2560,6 +2580,9 @@ bool Notepad_plus::loadSession(Session & session, bool isSnapshotMode, const wch
 			isWow64Off = true;
 		}
 #endif
+		if (isSnapshotMode)
+			settleReturnedFile(session._mainViewFiles[i]); // npp-exxos
+
 		if (doesFileExist(pFn))
 		{
 			if (isSnapshotMode && !session._mainViewFiles[i]._backupFilePath.empty())
@@ -2710,6 +2733,9 @@ bool Notepad_plus::loadSession(Session & session, bool isSnapshotMode, const wch
 			isWow64Off = true;
 		}
 #endif
+		if (isSnapshotMode)
+			settleReturnedFile(session._subViewFiles[k]); // npp-exxos
+
 		if (doesFileExist(pFn) || (isSnapshotMode && doesFileExist(session._subViewFiles[k]._backupFilePath.c_str())))
 		{
 			//check if already open in main. If so, clone

@@ -1,5 +1,14 @@
 # npp-exxos build log
 
+## 8.9.9.1 build 4 - 24 December 2026
+Based on the official v8.9.9.1.
+- A file that vanished, was kept in the editor and is back at the next start: if its text is different, Notepad++ asks whether to reload it.
+  Before, it showed the old text without a word, and saving overwrote the newer file. If the text is the same it opens as normal.
+- Unsaved text could lose its backup at start-up. If the file had been changed by another program, the backup was deleted while the
+  "reload?" question was on screen, so the unsaved text was only in memory. The official 8.9.9.1 does this too. The backup is now kept.
+
+Tested under Wine set to Windows 7: full test run, and tests/rtest.sh and rg2.sh (a kept file comes back in every way we could think of).
+
 ## 8.9.9.1 build 3 - 22 December 2026
 Based on the official v8.9.9.1.
 - Empty floppy drive: a drive that says there is no disk in it is not asked again for 3 seconds. With a floppy tab open, start-up

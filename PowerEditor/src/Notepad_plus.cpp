@@ -6860,6 +6860,13 @@ void Notepad_plus::notifyBufferChanged(Buffer * buffer, int mask)
 						// buffer in Notepad++ is not synchronized anymore with the file on disk
 						buffer->setUnsync(true);
 
+						// npp-exxos: the text on screen was chosen over the file, so make sure there is a backup of it
+						if (nppGUI.isSnapshotMode() && buffer == getCurrentBuffer())
+						{
+							buffer->setModifiedStatus(true);
+							MainFileManager.backupCurrentBuffer();
+						}
+
 						break;	//abort
 					}
 				}

@@ -74,6 +74,30 @@ namespace TextCopies
 		return path;
 	}
 
+	// Byte for byte. False if either cannot be read, or is over the size limit.
+	inline bool isSameContent(const std::wstring& path1, const std::wstring& path2)
+	{
+		const auto read = [](const std::wstring& path, std::vector<char>& content)
+		{
+			HANDLE h = ::CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+			if (h == INVALID_HANDLE_VALUE)
+				return false;
+			LARGE_INTEGER size{};
+			DWORD got = 0;
+			bool isRead = ::GetFileSizeEx(h, &size) && size.QuadPart <= MAX_FILE_SIZE;
+			if (isRead)
+			{
+				content.resize(static_cast<size_t>(size.QuadPart));
+				isRead = content.empty() || (::ReadFile(h, content.data(), static_cast<DWORD>(content.size()), &got, nullptr) && got == content.size());
+			}
+			::CloseHandle(h);
+			return isRead;
+		};
+		std::vector<char> content1;
+		std::vector<char> content2;
+		return read(path1, content1) && read(path2, content2) && content1 == content2;
+	}
+
 	inline bool isEnabled()
 	{
 		const NppGUI& nppGui = NppParameters::getInstance().getNppGUI();
