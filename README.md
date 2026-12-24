@@ -2,7 +2,7 @@
 
 Unofficial Notepad++ fork with fixes for floppy, USB, sleeping and network drives. **Made for Windows 7 (64-bit). No later version of Windows has been tested.** What was fixed and why: [see the main page](https://github.com/exxosuk/npp-exxos/tree/npp-exxos).
 
-**Latest: 8.9.9.1 build 4** (22 December 2026)
+**Latest: 8.9.9.1 build 4** (24 December 2026)
 
 - [Installer](https://github.com/exxosuk/npp-exxos/raw/downloads/npp-exxos-8.9.9.1-4-setup-x64.exe) - goes over an existing Notepad++ and keeps your settings, open tabs and plugins
 - [Portable zip](https://github.com/exxosuk/npp-exxos/raw/downloads/npp-exxos-8.9.9.1-4-portable-x64.zip) - runs from its own folder and touches nothing else
