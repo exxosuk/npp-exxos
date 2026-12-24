@@ -30,7 +30,7 @@ So this fork puts the old behaviour back where it was taken away, and goes a ste
 
 - **Sleeping drives:** Notepad++ gave up on a file after 3 seconds at start-up, so files on a hard drive that has to spin up were dropped ([#18084](https://github.com/notepad-plus-plus/notepad-plus-plus/issues/18084), [#18183](https://github.com/notepad-plus-plus/notepad-plus-plus/issues/18183)). Local and removable drives now get 30 seconds, and there is a setting for it. Network drives keep 3 seconds.
 - **Missing drives:** the text of every open tab is kept, so a file on a floppy, a USB stick or a network PC that is switched off still opens with its text.
-- **"Keep this file in editor":** answering Yes now makes a backup straight away ([#18797](https://github.com/notepad-plus-plus/notepad-plus-plus/issues/18797)).
+- **"Keep this file in editor":** answering Yes now makes a backup straight away ([#18797](https://github.com/notepad-plus-plus/notepad-plus-plus/issues/18797)). If the file comes back with different text, you are asked whether to reload it or keep what you have.
 - **Empty floppy drive:** no more Windows "There is no disk in the drive" box ([#18796](https://github.com/notepad-plus-plus/notepad-plus-plus/issues/18796)).
 
 The settings are in Settings > Preferences > Backup.
